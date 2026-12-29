@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A release checklist catalog with an AI Connect chat and a Playwright test suite.">
+  <title>Release Readiness | AI Connect Release Smoke Kit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#catalog">Skip to the checklist catalog</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <p class="eyebrow">AI Connect Release Smoke Kit</p>
+      <h1>Release Readiness</h1>
+      <p class="lede">
+        A small catalog of release checks, searchable by area, with a chat that
+        answers from the catalog through a local tool. Built to show release
+        quality work end to end: product surface, failure states, and tests.
+      </p>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <section class="panel catalog-panel" aria-labelledby="catalog-heading">
+      <div class="panel-head">
+        <h2 id="catalog-heading">Checklist catalog</h2>
+        <p id="catalog-count" class="count" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filter checks by area" id="area-filters"></div>
+
+      <div id="catalog" class="catalog" tabindex="-1"></div>
+      <p id="catalog-empty" class="empty" hidden>No checks in this area yet.</p>
+    </section>
+
+    <section class="panel chat-panel" aria-labelledby="chat-heading">
+      <h2 id="chat-heading" class="visually-hidden">Ask about release checks</h2>
+      <aiconnect-chat
+        id="release-chat"
+        variant="inline"
+        locale="en"
+        heading="Ask about this release"
+        intro="Which checks should run before this release?"
+        placeholder="Ask which checks to run"
+        suggestions='["What should I test before a mobile release?", "Which failure states need a check?", "What belongs in a smoke pass?"]'
+        tool-labels='{"search_release_checks": "Searching release checks"}'
+        system="You help a release manager pick checks from this site's release checklist catalog. Always call search_release_checks before recommending anything. Recommend only checks returned by the tool, name each check by its title, and state the risk it covers. Never invent a check, a title, or a step that the tool did not return. If the tool returns no checks, say so plainly and suggest a broader question. Keep the answer short and ordered by risk."
+      ></aiconnect-chat>
+      <p class="chat-note">
+        Answers run on the visitor's own AI account through AI Connect.
+        The catalog search runs locally in this page.
+      </p>
+    </section>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>Static page, no build step. Tests: Playwright with TypeScript, run in CI on every push.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="checks.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
