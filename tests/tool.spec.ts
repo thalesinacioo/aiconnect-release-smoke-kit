@@ -5,6 +5,8 @@ type ToolResult = {
   definition: unknown;
   mobile: { count: number; areas: string[]; titles: string[] };
   byQuery: number;
+  naturalQuery: { count: number; areas: string[] };
+  areaWithQuery: number;
   unknownError: string;
   elementHasTools: boolean;
 };
@@ -40,6 +42,21 @@ test.describe('search_release_checks tool contract', () => {
         }),
       ) as { count: number };
 
+      // Regression: a real model passed the whole question as the query
+      // and got zero results back. Natural language must still match.
+      const naturalQuery = JSON.parse(
+        await releaseChecks.tools.callTool('search_release_checks', {
+          query: 'which checks should I run before a mobile release',
+        }),
+      ) as { count: number; checks: Array<{ area: string }> };
+
+      const areaWithQuery = JSON.parse(
+        await releaseChecks.tools.callTool('search_release_checks', {
+          area: 'mobile',
+          query: 'mobile release checks',
+        }),
+      ) as { count: number };
+
       let unknownError = '';
       try {
         await releaseChecks.tools.callTool('delete_everything', {});
@@ -59,6 +76,11 @@ test.describe('search_release_checks tool contract', () => {
           titles: mobile.checks.map((check) => check.title),
         },
         byQuery: byQuery.count,
+        naturalQuery: {
+          count: naturalQuery.count,
+          areas: naturalQuery.checks.map((check) => check.area),
+        },
+        areaWithQuery: areaWithQuery.count,
         unknownError,
         elementHasTools: Boolean(chat.tools),
       };
@@ -81,6 +103,9 @@ test.describe('search_release_checks tool contract', () => {
     expect(result.mobile.areas).toEqual(['mobile', 'mobile']);
     expect(result.mobile.titles).toContain('Small viewport layout pass');
     expect(result.byQuery).toBe(1);
+    expect(result.naturalQuery.count).toBeGreaterThan(0);
+    expect(result.naturalQuery.areas[0]).toBe('mobile');
+    expect(result.areaWithQuery).toBe(2);
     expect(result.unknownError).toMatch(/Unknown tool: delete_everything/);
     expect(result.elementHasTools).toBe(true);
   });

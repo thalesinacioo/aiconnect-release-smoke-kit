@@ -194,23 +194,62 @@
     return String(text || '').toLowerCase();
   }
 
-  // query matches words against title, area, risk, and when.
-  // area, when given, must be one of AREAS; anything else matches nothing.
-  function search(args) {
-    var query = normalize(args && args.query).trim();
-    var area = normalize(args && args.area).trim();
-    var words = query ? query.split(/\s+/) : [];
+  var STOPWORDS = {
+    a: 1, an: 1, and: 1, are: 1, before: 1, check: 1, checks: 1, for: 1,
+    i: 1, in: 1, of: 1, on: 1, or: 1, release: 1, run: 1, should: 1,
+    test: 1, tests: 1, the: 1, to: 1, what: 1, which: 1, with: 1
+  };
 
-    return CHECKS.filter(function (check) {
-      if (area && check.area !== area) return false;
-      if (!words.length) return true;
-      var haystack = normalize(
-        [check.id, check.area, check.title, check.risk, check.when].join(' ')
-      );
-      return words.every(function (word) {
-        return haystack.indexOf(word) !== -1;
+  function queryWords(query) {
+    return normalize(query)
+      .split(/[^a-z0-9]+/)
+      .filter(function (word) {
+        return word.length > 2 && !STOPWORDS[word];
+      })
+      .map(function (word) {
+        return word.replace(/s$/, '');
       });
+  }
+
+  // Models pass natural language, not keywords: "which checks should I run
+  // before a mobile release" must still find the mobile checks. So the
+  // query ranks by meaningful word matches instead of requiring every
+  // word, and an explicit area never gets zeroed out by the query text.
+  function search(args) {
+    var area = normalize(args && args.area).trim();
+    var words = queryWords(args && args.query);
+    var pool = CHECKS.filter(function (check) {
+      return !area || check.area === area;
     });
+
+    if (!words.length) return pool;
+
+    var scored = pool
+      .map(function (check) {
+        var title = normalize(check.title);
+        var haystack = normalize(
+          [check.id, check.area, check.title, check.risk, check.when].join(' ')
+        );
+        var score = 0;
+        words.forEach(function (word) {
+          if (check.area === word) score += 3;
+          if (title.indexOf(word) !== -1) score += 2;
+          else if (haystack.indexOf(word) !== -1) score += 1;
+        });
+        return { check: check, score: score };
+      })
+      .filter(function (entry) {
+        return entry.score > 0;
+      })
+      .sort(function (a, b) {
+        return b.score - a.score;
+      })
+      .map(function (entry) {
+        return entry.check;
+      });
+
+    if (scored.length) return scored;
+    return area ? pool : [];
   }
 
   var tools = {
